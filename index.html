@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Health Dashboard - Formula</title>
+    <style>
+        html, body {
+            overflow: hidden; /* Blocca lo scroll per garantire la visualizzazione a pagina singola */
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #ffffff;
+            color: #1e293b;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            box-sizing: border-box;
+            padding: 15px;
+        }
+
+        .workflow-container {
+            max-width: 1500px;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 15px; /* Ridotto il gap per recuperare spazio verticale */
+            box-sizing: border-box;
+        }
+
+        /* Header compatto */
+        .inline-title-block {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            text-align: left;
+            border-bottom: 2px solid #f1f5f9;
+            padding-bottom: 10px;
+            width: 100%;
+        }
+
+        .inline-title-block h1 {
+            font-size: 24px; /* Leggermente più piccolo */
+            color: #0f172a;
+            margin: 0 0 2px 0;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .inline-title-block h1 span {
+            color: #ffc000;
+        }
+
+        .inline-title-block p {
+            font-size: 13px;
+            color: #64748b;
+            margin: 0;
+            font-weight: 400;
+        }
+
+        /* Layout principale a tre sezioni */
+        .main-content-layout {
+            display: flex;
+            flex-direction: row;
+            align-items: center; /* Allinea perfettamente al centro i macro blocchi */
+            justify-content: flex-start;
+            gap: 25px; /* Compresso lo spazio tra diagramma e pannello */
+            width: 100%;
+            height: calc(100% - 70px); /* Sottrae lo spazio dell'header */
+        }
+
+        /* Diagram Area Layout */
+        .diagram-container {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: flex-start;
+            position: relative;
+            flex-grow: 1;
+        }
+
+        /* Colonna di sinistra: Core DUE */
+        .col-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            z-index: 2;
+            flex-shrink: 0;
+        }
+
+        /* Card Principale DUE più compatta */
+        .core-due-card {
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-left: 5px solid #ffc000;
+            border-radius: 8px;
+            padding: 15px;
+            width: 200px; /* Ridotta larghezza */
+            height: 120px; /* Ridotta altezza */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            text-align: center;
+            box-sizing: border-box;
+        }
+
+        .core-due-card .due-main {
+            font-size: 2.8rem;
+            font-weight: 500;
+            letter-spacing: -1px;
+            line-height: 1;
+        }
+
+        .core-due-card .due-yellow { color: #ffc000; }
+        .core-due-card .due-black { color: #0f172a; }
+        
+        .core-due-card .due-subtitle {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #64748b;
+            margin-top: 6px;
+            letter-spacing: 0.2px;
+        }
+
+        /* Freccia Bidirezionale */
+        .arrow-bidirectional {
+            font-size: 2rem;
+            color: #ffc000;
+            font-weight: bold;
+            margin: 0 15px; /* Stretta la spaziatura laterale */
+            user-select: none;
+            z-index: 2;
+        }
+
+        /* Wrapper Flow Manager */
+        .flow-manager-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-right: 40px; /* Ridotto per avvicinare l'albero */
+            gap: 10px;
+            position: relative;
+            z-index: 2;
+            flex-shrink: 0;
+        }
+
+        .flow-manager-wrapper::after {
+            content: "";
+            position: absolute;
+            right: -40px;
+            top: 45px;
+            width: 40px;
+            height: 3px;
+            background-color: #ffc000;
+            z-index: 1;
+        }
+
+        /* Card Flow Manager più piccola */
+        .flow-manager-card {
+            background: #1e293b;
+            color: #ffffff;
+            border-radius: 50%;
+            width: 90px;
+            height: 90px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border: 4px solid #ffc000;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            z-index: 2;
+            box-sizing: border-box;
+            line-height: 1.2;
+        }
+
+        /* Componente Semafori Brillanti */
+        .luci-separate {
+            display: flex;
+            gap: 5px;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .luce-led {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+        }
+
+        .luce-led.rosso { background-color: #f1f5f9; border: 1px solid #cbd5e1; }
+        .luce-led.giallo { background-color: #f1f5f9; border: 1px solid #cbd5e1; }
+        .luce-led.verde { background-color: #f1f5f9; border: 1px solid #cbd5e1; }
+
+        .luce-led.rosso.attivo { background-color: #FF3333; box-shadow: 0 0 10px rgba(255,51,51,0.8); border: none; }
+        .luce-led.giallo.attivo { background-color: #FFD700; box-shadow: 0 0 10px rgba(255,215,0,0.8); border: none; }
+        .luce-led.verde.attivo { background-color: #00FF00; box-shadow: 0 0 14px rgba(0,255,0,0.9), 0 0 5px rgba(0,255,0,0.5); border: none; }
+
+        /* Struttura dell'Albero compattata */
+        .integration-tree {
+            display: flex;
+            flex-direction: column;
+            gap: 15px; /* Meno spazio tra i rami dell'albero */
+            position: relative;
+            padding-left: 30px;
+        }
+
+        .integration-tree::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background-color: #ffc000;
+        }
+
+        .tree-row {
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+
+        .tree-row::before {
+            content: "";
+            position: absolute;
+            left: -30px;
+            top: 50%;
+            width: 30px;
+            height: 3px;
+            background-color: #ffc000;
+        }
+
+        .tree-row:first-child::after {
+            content: "";
+            position: absolute;
+            left: -30px;
+            top: -1px;
+            bottom: 50%;
+            width: 3px;
+            background-color: #ffffff;
+            z-index: 1;
+        }
+
+        .tree-row:last-child::after {
+            content: "";
+            position: absolute;
+            left: -30px;
+            top: 50%;
+            bottom: -1px;
+            width: 3px;
+            background-color: #ffffff;
+            z-index: 1;
+        }
+
+        .middle-node::after {
+            content: "";
+            position: absolute;
+            right: -20px;
+            top: 50%;
+            width: 20px;
+            height: 3px;
+            background-color: #ffc000;
+        }
+
+        /* Card Nodi Ottimizzate (Altezza ridotta per eliminare lo scroll) */
+        .node-box {
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 8px 12px;
+            min-width: 165px; /* Strette leggermente */
+            height: 65px;     /* Ridotto per far stare tutto in altezza */
+            box-shadow: 0 3px 5px rgba(0,0,0,0.04);
+            font-size: 12px;
+            font-weight: 600;
+            color: #1e293b;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            box-sizing: border-box;
+            text-align: center;
+        }
+
+        .middle-node { 
+            margin-right: 20px; 
+            position: relative; 
+        }
+
+        .border-crm { border-left: 4px solid #1d4ed8; }
+        .border-wms { border-left: 4px solid #16a34a; }
+        .border-b2b { border-left: 4px solid #0284c7; }
+        .border-bi   { border-left: 4px solid #f2c811; }
+        .border-cs   { border-left: 4px solid #db2777; }
+        .border-arx { border-left: 4px solid #475569; }
+        .border-qms { border-left: 4px solid #d9383a; }
+        .border-tms { border-left: 4px solid #7030a0; }
+
+        .node-desc {
+            font-size: 9px;
+            color: #64748b;
+            font-weight: 500;
+            margin-top: -3px;
+            text-transform: uppercase;
+            letter-spacing: 0.1px;
+        }
+
+        .core-due-card:hover, .node-box:hover, .flow-manager-card:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.08);
+            border-color: #3b82f6;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        /* --- SATELLITE: FRAME DINAMICO COMPATTATO A STRUTTURA STRETTA --- */
+        .dynamic-kpi-panel {
+            width: 460px; /* Ristretto per evitare lo scroll orizzontale */
+            background: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            border-radius: 8px;
+            padding: 12px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            flex-shrink: 0;
+            height: 340px; /* Altezza bloccata per allinearsi all'albero */
+            justify-content: flex-start;
+        }
+
+        .kpi-frame-title {
+            font-size: 10px;
+            font-weight: bold;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            text-align: center;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 6px;
+            margin-bottom: 2px;
+        }
+
+        .kpi-table-container {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .kpi-row-header {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr 1.2fr;
+            padding: 0 8px;
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #94a3b8;
+        }
+
+        .kpi-row-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 8px 10px;
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr 1.2fr;
+            align-items: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.01);
+        }
+
+        .col-data {
+            display: flex;
+            flex-direction: column;
+            text-align: left;
+        }
+
+        .col-data.center-align {
+            border-left: 1px dashed #e2e8f0;
+            padding-left: 10px;
+        }
+
+        .col-action {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-left: 1px dashed #e2e8f0;
+            padding-left: 10px;
+            gap: 4px;
+        }
+
+        .kpi-label-text {
+            font-size: 10px;
+            font-weight: 600;
+            color: #64748b;
+        }
+
+        .kpi-value-text {
+            font-size: 13px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .delta-badge {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 1px 4px;
+            border-radius: 3px;
+        }
+        .delta-badge.error { color: #dc2626; background: #fee2e2; }
+        .delta-badge.success { color: #16a34a; background: #dcfce7; }
+
+        .btn-syncro {
+            background-color: #16a34a;
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            font-size: 10px;
+            font-weight: 600;
+            border-radius: 3px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.1s ease;
+        }
+
+        .btn-syncro:hover { background-color: #15803d; }
+
+        .kpi-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #94a3b8;
+            font-size: 11px;
+            text-align: center;
+            padding: 80px 15px;
+            gap: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="workflow-container">
+        
+        <div class="inline-title-block">
+            <h1>System Health <span>Dashboard</span></h1>
+            <p>Monitoraggio interattivo e stato delle integrazioni dell'ecosistema aziendale</p>
+        </div>
+
+        <div class="main-content-layout">
+            
+            <div class="diagram-container">
+                
+                <div class="col-wrapper">
+                    <div class="core-due-card">
+                        <div class="due-main">
+                            <span class="due-yellow">D</span><span class="due-black">UE</span>
+                        </div>
+                        <div class="due-subtitle">Diapason Unlimited Experience</div>
+                    </div>
+                    <div class="luci-separate">
+                        <div class="luce-led rosso"></div>
+                        <div class="luce-led giallo"></div>
+                        <div class="luce-led verde attivo"></div>
+                    </div>
+                </div>
+
+                <div class="arrow-bidirectional">↔</div>
+
+                <div class="flow-manager-wrapper">
+                    <div class="flow-manager-card">FLOW<br>MANAGER</div>
+                    <div class="luci-separate">
+                        <div class="luce-led rosso"></div>
+                        <div class="luce-led giallo"></div>
+                        <div class="luce-led verde attivo"></div>
+                    </div>
+                </div>
+
+                <div class="integration-tree">
+                    
+                    <div class="tree-row">
+                        <div class="node-box middle-node border-crm" id="crm-node" onmouseenter="mostraKpiCRM()" onmouseleave="ripristinaKpi()">
+                            <div>CRM</div>
+                            <div class="luci-separate">
+                                <div class="luce-led rosso"></div>
+                                <div class="luce-led giallo attivo"></div>
+                                <div class="luce-led verde"></div>
+                            </div>
+                        </div>
+                        <div class="node-box border-wms" id="wms-node" onmouseenter="mostraKpiWMS()" onmouseleave="ripristinaKpi()">
+                            <div>WMS</div>
+                            <div class="node-desc">Manufacturing Execution</div>
+                            <div class="luci-separate">
+                                <div class="luce-led rosso"></div>
+                                <div class="luce-led giallo"></div>
+                                <div class="luce-led verde attivo"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tree-row">
+                        <div class="node-box middle-node border-b2b">
+                            <div style="display: flex; align-items: center; gap: 4px;">
+                                <span>🌐</span> B2B Portal
+                            </div>
+                            <div class="luci-separate">
+                                <div class="luce-led rosso"></div>
+                                <div class="luce-led giallo"></div>
+                                <div class="luce-led verde attivo"></div>
+                            </div>
+                        </div>
+                        <div class="node-box border-bi">
+                            <div>Power BI</div>
+                            <div class="node-desc">Data Discovery Insight</div>
+                            <div class="luci-separate">
+                                <div class="luce-led rosso"></div>
+                                <div class="luce-led giallo"></div>
+                                <div class="luce-led verde attivo"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tree-row">
+                        <div class="node-box middle-node border-cs">
+                            <div style="display: flex; align-items: center; gap: 4px;">
+                                <span>🎧</span> Customer Service
+                            </div>
+                            <div class="luci-separate">
+                                <div class="luce-led rosso"></div>
+                                <div class="luce-led giallo"></div>
+                                <div class="luce-led verde attivo"></div>
+                            </div>
+                        </div>
+                        <div class="node-box border-arx">
+                            <div>ARXivar</div>
+                            <div class="node-desc">Powered by Able Tech</div>
+                            <div class="luci-separate">
+                                <div class="luce-led rosso"></div>
+                                <div class="luce-led giallo"></div>
+                                <div class="luce-led verde attivo"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tree-row">
+                        <div class="node-box middle-node border-qms">
+                            <div>QMS</div>
+                            <div class="luci-separate">
+                                <div class="luce-led rosso"></div>
+                                <div class="luce-led giallo"></div>
+                                <div class="luce-led verde attivo"></div>
+                            </div>
+                        </div>
+                        <div class="node-box border-tms">
+                            <div>TMS</div>
+                            <div class="node-desc">Transport Management</div>
+                            <div class="luci-separate">
+                                <div class="luce-led rosso"></div>
+                                <div class="luce-led giallo"></div>
+                                <div class="luce-led verde attivo"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="dynamic-kpi-panel" id="kpi-panel">
+                <div class="kpi-frame-title" id="kpi-title">System Overview</div>
+                <div id="kpi-content">
+                    <div class="kpi-placeholder">
+                        <span style="font-size: 24px;">🔍</span>
+                        <span>Passa il mouse sopra una label di sistema per visualizzare i dettagli analitici in tempo reale.</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const panel = document.getElementById('kpi-panel');
+        const title = document.getElementById('kpi-title');
+        const content = document.getElementById('kpi-content');
+
+        function mostraKpiCRM() {
+            panel.style.borderStyle = 'solid';
+            panel.style.borderColor = '#1d4ed8'; 
+            title.innerText = "CRM vs ERP - Data Alignment";
+            title.style.color = "#1d4ed8";
+            
+            content.innerHTML = `
+                <div class="kpi-table-container">
+                    <div class="kpi-row-header">
+                        <div>CRM</div>
+                        <div style="padding-left:10px;">ERP</div>
+                        <div style="padding-left:10px;">Delta & Azione</div>
+                    </div>
+
+                    <div class="kpi-row-card">
+                        <div class="col-data">
+                            <span class="kpi-label-text">📦 Articoli</span>
+                            <span class="kpi-value-text">18.410</span>
+                        </div>
+                        <div class="col-data center-align">
+                            <span class="kpi-label-text">Anag.</span>
+                            <span class="kpi-value-text">18.455</span>
+                        </div>
+                        <div class="col-action">
+                            <span class="delta-badge error">-0.24%</span>
+                            <button class="btn-syncro" style="background-color: #1d4ed8;">Syncro</button>
+                        </div>
+                    </div>
+                    
+                    <div class="kpi-row-card">
+                        <div class="col-data">
+                            <span class="kpi-label-text">👥 Clienti</span>
+                            <span class="kpi-value-text">942</span>
+                        </div>
+                        <div class="col-data center-align">
+                            <span class="kpi-label-text">Master</span>
+                            <span class="kpi-value-text">950</span>
+                        </div>
+                        <div class="col-action">
+                            <span class="delta-badge error">-0.84%</span>
+                            <button class="btn-syncro" style="background-color: #1d4ed8;">Syncro</button>
+                        </div>
+                    </div>
+                    
+                    <div class="kpi-row-card">
+                        <div class="col-data">
+                            <span class="kpi-label-text">🏢 Fornitori</span>
+                            <span class="kpi-value-text">290</span>
+                        </div>
+                        <div class="col-data center-align">
+                            <span class="kpi-label-text">Master</span>
+                            <span class="kpi-value-text">290</span>
+                        </div>
+                        <div class="col-action">
+                            <span class="delta-badge success">0%</span>
+                            <button class="btn-syncro" style="background-color: #1d4ed8;">Syncro</button>
+                        </div>
+                    </div>
+
+                    <div class="kpi-row-card">
+                        <div class="col-data">
+                            <span class="kpi-label-text">🛒 Ordini</span>
+                            <span class="kpi-value-text">512</span>
+                        </div>
+                        <div class="col-data center-align">
+                            <span class="kpi-label-text">Inseriti</span>
+                            <span class="kpi-value-text">520</span>
+                        </div>
+                        <div class="col-action">
+                            <span class="delta-badge error">-1.54%</span>
+                            <button class="btn-syncro" style="background-color: #1d4ed8;">Syncro</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function mostraKpiWMS() {
+            panel.style.borderStyle = 'solid';
+            panel.style.borderColor = '#16a34a'; 
+            title.innerText = "WMS vs ERP - Data Alignment";
+            title.style.color = "#16a34a";
+            
+            content.innerHTML = `
+                <div class="kpi-table-container">
+                    <div class="kpi-row-header">
+                        <div>WMS</div>
+                        <div style="padding-left:10px;">ERP</div>
+                        <div style="padding-left:10px;">Delta & Azione</div>
+                    </div>
+
+                    <div class="kpi-row-card">
+                        <div class="col-data">
+                            <span class="kpi-label-text">👥 Clienti/Forn.</span>
+                            <span class="kpi-value-text">1.240</span>
+                        </div>
+                        <div class="col-data center-align">
+                            <span class="kpi-label-text">Master</span>
+                            <span class="kpi-value-text">1.240</span>
+                        </div>
+                        <div class="col-action">
+                            <span class="delta-badge success">0%</span>
+                            <button class="btn-syncro">Syncro</button>
+                        </div>
+                    </div>
+                    
+                    <div class="kpi-row-card">
+                        <div class="col-data">
+                            <span class="kpi-label-text">📦 Articoli</span>
+                            <span class="kpi-value-text">18.450</span>
+                        </div>
+                        <div class="col-data center-align">
+                            <span class="kpi-label-text">Anag.</span>
+                            <span class="kpi-value-text">18.455</span>
+                        </div>
+                        <div class="col-action">
+                            <span class="delta-badge error">-0.02%</span>
+                            <button class="btn-syncro">Syncro</button>
+                        </div>
+                    </div>
+                    
+                    <div class="kpi-row-card">
+                        <div class="col-data">
+                            <span class="kpi-label-text">🛒 Ordini</span>
+                            <span class="kpi-value-text">342</span>
+                        </div>
+                        <div class="col-data center-align">
+                            <span class="kpi-label-text">Ricev.</span>
+                            <span class="kpi-value-text">350</span>
+                        </div>
+                        <div class="col-action">
+                            <span class="delta-badge error">-2.28%</span>
+                            <button class="btn-syncro">Syncro</button>
+                        </div>
+                    </div>
+                    
+                    <div class="kpi-row-card">
+                        <div class="col-data">
+                            <span class="kpi-label-text">🚚 Spedizioni</span>
+                            <span class="kpi-value-text">891</span>
+                        </div>
+                        <div class="col-data center-align">
+                            <span class="kpi-label-text">Fatt.</span>
+                            <span class="kpi-value-text">891</span>
+                        </div>
+                        <div class="col-action">
+                            <span class="delta-badge success">0%</span>
+                            <button class="btn-syncro">Syncro</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function ripristinaKpi() {
+            panel.style.borderStyle = 'dashed';
+            panel.style.borderColor = '#cbd5e1';
+            title.innerText = "System Overview";
+            title.style.color = "#64748b";
+            content.innerHTML = `
+                <div class="kpi-placeholder">
+                    <span style="font-size: 24px;">🔍</span>
+                    <span>Passa il mouse sopra una label di sistema per visualizzare i dettagli analitici in tempo reale.</span>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
